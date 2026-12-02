@@ -1,1 +1,595 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVAMART | Super Admin</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:#f1f5f9;
+ font-family:Arial,sans-serif
+}
+button,input,textarea{font:inherit}
+button{
+ border:0;border-radius:8px;padding:11px 15px;
+ background:#d6a64d;color:#101522;
+ font-weight:bold;cursor:pointer
+}
+input,textarea{
+ width:100%;padding:12px;margin:8px 0 15px;
+ background:#151e32;border:1px solid #293650;
+ border-radius:8px;color:white
+}
+.login{
+ max-width:390px;margin:12vh auto;padding:28px;
+ background:#121a2d;border:1px solid #293650;
+ border-radius:16px
+}
+.gold{color:#e6bd70}
+#app{display:none}
+header{
+ padding:18px 22px;background:#121a2d;
+ border-bottom:1px solid #293650;
+ display:flex;justify-content:space-between;align-items:center
+}
+.layout{display:flex;min-height:calc(100vh - 65px)}
+aside{
+ width:215px;padding:20px;background:#10182a;
+ border-right:1px solid #293650
+}
+aside button{
+ display:block;width:100%;margin:7px 0;
+ text-align:left;background:#1a2740;color:white
+}
+main{padding:24px;flex:1;min-width:0}
+.cards{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:14px
+}
+.card,.panel{
+ background:#121a2d;border:1px solid #293650;
+ border-radius:12px;padding:18px;margin-bottom:18px
+}
+.value{font-size:27px;font-weight:bold;margin-top:12px}
+.small{font-size:12px;color:#9aa8c2}
+table{width:100%;border-collapse:collapse;min-width:570px}
+th,td{
+ text-align:left;padding:13px;border-bottom:1px solid #293650
+}
+.table-wrap{overflow-x:auto}
+.actions button{margin:3px;padding:8px 10px}
+.secondary{background:#263653;color:white}
+.danger{background:#a83d4b;color:white}
+.form-grid{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
+.hidden{display:none!important}
+#message,#loginMessage{color:#e6bd70}
+nav button.active{background:#d6a64d;color:#101522}
+@media(max-width:650px){
+ .layout{display:block}
+ aside{width:100%;display:flex;overflow-x:auto;gap:7px;padding:10px}
+ aside button{min-width:120px;margin:0}
+ main{padding:14px}
+ .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<section class="login" id="loginBox">
+ <h1 class="gold">NOVAMART</h1>
+ <p>Super Admin Login</p>
+
+ <form id="loginForm">
+  <label>Email</label>
+  <input id="email" type="email" required placeholder="Admin email">
+
+  <label>Password</label>
+  <input id="password" type="password" required placeholder="Password">
+
+  <button type="submit" style="width:100%">Login</button>
+ </form>
+
+ <p id="loginMessage" class="small"></p>
+</section>
+
+<!-- ADMIN PANEL -->
+<div id="app">
+
+<header>
+ <div>
+  <b class="gold">NOVAMART</b>
+  <span class="small">SUPER ADMIN</span>
+ </div>
+ <button class="secondary" id="logoutBtn">Logout</button>
+</header>
+
+<div class="layout">
+
+<aside>
+ <button data-page="dashboard">Dashboard</button>
+ <button data-page="products">Products</button>
+ <button data-page="add">Add Product</button>
+ <button data-page="settings">Settings</button>
+</aside>
+
+<main>
+
+<!-- DASHBOARD -->
+<section id="dashboardPage">
+ <h2>Dashboard</h2>
+
+ <div class="cards">
+  <div class="card">
+   <div class="small">Total Products</div>
+   <div class="value" id="totalProducts">0</div>
+  </div>
+
+  <div class="card">
+   <div class="small">Total Stock</div>
+   <div class="value" id="totalStock">0</div>
+  </div>
+
+  <div class="card">
+   <div class="small">Inventory Value</div>
+   <div class="value" id="inventoryValue">৳0</div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Welcome to NOVAMART</h3>
+  <p class="small">Your Enterprise E-commerce Control Center.</p>
+  <p id="adminEmail" class="small"></p>
+ </div>
+</section>
+
+<!-- PRODUCTS -->
+<section id="productsPage" class="hidden">
+ <h2>Product Management</h2>
+
+ <input id="search" placeholder="Search products...">
+
+ <div class="panel table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Product</th>
+     <th>Category</th>
+     <th>Price</th>
+     <th>Stock</th>
+     <th>Actions</th>
+    </tr>
+   </thead>
+   <tbody id="productRows"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- ADD / EDIT -->
+<section id="addPage" class="hidden">
+ <h2 id="formTitle">Add New Product</h2>
+
+ <div class="panel">
+  <form id="productForm">
+
+   <input type="hidden" id="editId">
+
+   <label>Product Name</label>
+   <input id="productName" required placeholder="Product name">
+
+   <div class="form-grid">
+    <div>
+     <label>Category</label>
+     <input id="category" placeholder="Fashion">
+    </div>
+
+    <div>
+     <label>Price (BDT)</label>
+     <input id="price" type="number" min="0" required>
+    </div>
+   </div>
+
+   <div class="form-grid">
+    <div>
+     <label>Stock</label>
+     <input id="stock" type="number" min="0" required>
+    </div>
+
+    <div>
+     <label>Image URL</label>
+     <input id="imageUrl" type="url" placeholder="https://...">
+    </div>
+   </div>
+
+   <label>Description</label>
+   <textarea id="description" rows="4"></textarea>
+
+   <button type="submit">Save Product</button>
+   <button type="button" class="secondary" id="cancelEdit">Cancel</button>
+
+   <p id="message"></p>
+  </form>
+ </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settingsPage" class="hidden">
+ <h2>Settings</h2>
+ <div class="panel">
+  <h3>Super Admin</h3>
+  <p class="small">Signed-in account:</p>
+  <p id="settingsEmail"></p>
+  <p class="small">
+   Admin permissions are controlled by Firebase Security Rules.
+  </p>
+ </div>
+</section>
+
+</main>
+</div>
+</div>
+
+<script type="module">
+
+import {initializeApp}
+ from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getFirestore,
+ collection,
+ getDocs,
+ addDoc,
+ updateDoc,
+ deleteDoc,
+ doc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+
+/* FIREBASE CONFIG */
+
+const firebaseConfig = {
+ apiKey: "AIzaSyAQE9VZxfUQf6UeDlxCc1F2NPAL2-QB0f0",
+ authDomain: "novamart-16ddd.firebaseapp.com",
+ databaseURL: "https://novamart-16ddd-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId: "novamart-16ddd",
+ storageBucket: "novamart-16ddd.firebasestorage.app",
+ messagingSenderId: "981673076870",
+ appId: "1:981673076870:web:e513acf50c664cf867c907"
+};
+
+
+/* INITIALIZE */
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+
+const productsRef = collection(db,"products");
+
+const $ = id => document.getElementById(id);
+
+let products = [];
+
+
+/* LOGIN */
+
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ $("loginMessage").textContent="Logging in...";
+
+ try{
+  await signInWithEmailAndPassword(
+   auth,
+   $("email").value.trim(),
+   $("password").value
+  );
+
+  $("loginMessage").textContent="";
+
+ }catch(error){
+  $("loginMessage").textContent=
+   "Login failed: "+error.message;
+ }
+});
+
+
+/* AUTH STATE */
+
+onAuthStateChanged(auth,async user=>{
+
+ if(user){
+
+  $("loginBox").style.display="none";
+  $("app").style.display="block";
+
+  $("adminEmail").textContent="Signed in: "+user.email;
+  $("settingsEmail").textContent=user.email;
+
+  await loadProducts();
+
+ }else{
+
+  $("app").style.display="none";
+  $("loginBox").style.display="block";
+
+ }
+});
+
+
+/* LOGOUT */
+
+$("logoutBtn").onclick=async()=>{
+ await signOut(auth);
+};
+
+
+/* NAVIGATION */
+
+document.querySelectorAll("[data-page]").forEach(button=>{
+
+ button.addEventListener("click",()=>{
+  showPage(button.dataset.page);
+ });
+
+});
+
+
+function showPage(page){
+
+ ["dashboard","products","add","settings"].forEach(name=>{
+  $(name+"Page").classList.toggle("hidden",name!==page);
+ });
+
+ if(page==="products") renderProducts();
+ if(page==="dashboard") updateStats();
+ if(page==="add") resetForm();
+
+}
+
+
+/* LOAD PRODUCTS */
+
+async function loadProducts(){
+
+ try{
+
+  $("message").textContent="Loading...";
+
+  const snapshot=await getDocs(productsRef);
+
+  products=snapshot.docs.map(d=>({
+   id:d.id,
+   ...d.data()
+  }));
+
+  renderProducts();
+  updateStats();
+
+  $("message").textContent="";
+
+ }catch(error){
+
+  alert("Firestore error: "+error.message);
+
+ }
+
+}
+
+
+/* DASHBOARD STATS */
+
+function updateStats(){
+
+ $("totalProducts").textContent=products.length;
+
+ const stock=products.reduce(
+  (sum,p)=>sum+Number(p.stock||0),0
+ );
+
+ const value=products.reduce(
+  (sum,p)=>sum+Number(p.price||0)*Number(p.stock||0),0
+ );
+
+ $("totalStock").textContent=stock;
+
+ $("inventoryValue").textContent=
+  "৳"+value.toLocaleString("en-BD");
+
+}
+
+
+/* PRODUCT LIST */
+
+function renderProducts(){
+
+ const term=$("search").value.toLowerCase();
+
+ $("productRows").innerHTML="";
+
+ const filtered=products.filter(p=>
+  (p.name||"").toLowerCase().includes(term)
+ );
+
+ filtered.forEach(p=>{
+
+  const tr=document.createElement("tr");
+
+  const name=document.createElement("td");
+  const category=document.createElement("td");
+  const price=document.createElement("td");
+  const stock=document.createElement("td");
+  const actions=document.createElement("td");
+
+  name.textContent=p.name||"Unnamed";
+  category.textContent=p.category||"-";
+  price.textContent="৳"+(p.price||0);
+  stock.textContent=p.stock??0;
+
+  const edit=document.createElement("button");
+  edit.textContent="Edit";
+  edit.className="secondary";
+  edit.onclick=()=>editProduct(p.id);
+
+  const del=document.createElement("button");
+  del.textContent="Delete";
+  del.className="danger";
+  del.onclick=()=>removeProduct(p.id);
+
+  actions.append(edit,del);
+
+  tr.append(name,category,price,stock,actions);
+
+  $("productRows").append(tr);
+
+ });
+
+}
+
+
+$("search").addEventListener("input",renderProducts);
+
+
+/* ADD / UPDATE PRODUCT */
+
+$("productForm").addEventListener("submit",async e=>{
+
+ e.preventDefault();
+
+ const id=$("editId").value;
+
+ const data={
+
+  name:$("productName").value.trim(),
+
+  category:$("category").value.trim(),
+
+  price:Number($("price").value),
+
+  stock:Number($("stock").value),
+
+  imageUrl:$("imageUrl").value.trim(),
+
+  description:$("description").value.trim(),
+
+  updatedAt:serverTimestamp()
+
+ };
+
+
+ if(data.price<0 || data.stock<0){
+  $("message").textContent="Invalid price or stock.";
+  return;
+ }
+
+ try{
+
+  if(id){
+
+   await updateDoc(doc(db,"products",id),data);
+
+  }else{
+
+   data.createdAt=serverTimestamp();
+
+   await addDoc(productsRef,data);
+
+  }
+
+  await loadProducts();
+
+  resetForm();
+  showPage("products");
+
+ }catch(error){
+
+  $("message").textContent=
+   "Save failed: "+error.message;
+
+ }
+
+});
+
+
+/* EDIT PRODUCT */
+
+function editProduct(id){
+
+ const p=products.find(item=>item.id===id);
+
+ if(!p)return;
+
+ $("editId").value=p.id;
+ $("productName").value=p.name||"";
+ $("category").value=p.category||"";
+ $("price").value=p.price??0;
+ $("stock").value=p.stock??0;
+ $("imageUrl").value=p.imageUrl||"";
+ $("description").value=p.description||"";
+
+ $("formTitle").textContent="Edit Product";
+
+ showPage("add");
+
+}
+
+
+/* DELETE PRODUCT */
+
+async function removeProduct(id){
+
+ if(!confirm("Are you sure you want to delete this product?"))
+  return;
+
+ try{
+
+  await deleteDoc(doc(db,"products",id));
+
+  await loadProducts();
+
+ }catch(error){
+
+  alert("Delete failed: "+error.message);
+
+ }
+
+}
+
+
+/* RESET FORM */
+
+function resetForm(){
+
+ $("productForm").reset();
+
+ $("editId").value="";
+
+ $("formTitle").textContent="Add New Product";
+
+}
+
+
+$("cancelEdit").onclick=()=>showPage("products");
+
+
+showPage("dashboard");
+
+</script>
+
+</body>
+</html>
+

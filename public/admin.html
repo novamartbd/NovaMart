@@ -40,12 +40,48 @@ function makeSKU(){let code={"Smart Gadgets":"SG","Decorating Item":"DI","Fashio
 $("genSku").onclick=makeSKU;$("category").onchange=()=>{if(!$("editId").value&&!$("sku").value)makeSKU();};
 function clearPreview(){objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];$("imagePreview").innerHTML="";}
 $("files").onchange=()=>{clearPreview();picked=[...$("files").files];if(picked.some(f=>!f.type.startsWith("image/")||f.size>5*1024*1024)){picked=[];$("files").value="";$("message").textContent="Only image files up to 5MB are accepted.";return;}picked.forEach((f,i)=>{let u=URL.createObjectURL(f);objectUrls.push(u);let box=document.createElement("div");box.className="tile";let im=document.createElement("img");im.src=u;let t=document.createElement("small");t.textContent=(i===0?"MAIN · ":"")+f.name;box.append(im,t);$("imagePreview").append(box);});$("uploadStatus").textContent=picked.length+" image(s) selected. Instant preview is active; permanent upload awaits secure Worker verification.";};
-function renderColors(){$("colors").innerHTML="";colors.forEach((c,i)=>{let box=document.createElement("div");box.className="variant";let h=document.createElement("b");h.textContent=c.name;let sw=document.createElement("span");sw.style.cssText="display:inline-block;width:16px;height:16px;border-radius:50%;background:"+c.code+";margin:0 8px";let del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Remove";del.onclick=()=>{colors.splice(i,1);renderColors();};box.append(h,sw,del);let input=document.createElement("input");input.type="file";input.accept="image/*";input.multiple=true;input.onchange=()=>{c.files=[...input.files];c.local=c.files.map(f=>URL.createObjectURL(f));renderColors();};box.append(input);let grid=document.createElement("div");grid.className="preview";(c.local||[]).forEach(src=>{let im=document.createElement("img");im.src=src;im.style.cssText="width:100%;height:90px;object-fit:cover";grid.append(im);});box.append(grid);$("colors").append(box);});}
+function renderColors(){$("colors").innerHTML="";colors.forEach((c,i)=>{let box=document.createElement("div");box.className="variant";let h=document.createElement("b");h.textContent=c.name;let sw=document.createElement("span");sw.style.cssText="display:inline-block;width:16px;height:16px;border-radius:50%;background:"+c.code+";margin:0 8px";let del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Remove";del.onclick=()=>{colors.splice(i,1);renderColors();};box.append(h,sw,del);let input=document.createElement("input");input.type="file";input.accept="image/*";input.multiple=true;input.onchange=()=>{c.files=[...input.files];c.local=c.files.map(f=>URL.createObjectURL(f));renderColors();};box.append(input);let grid=document.createElement("div");grid.className="preview";(c.local||[]).forEach(src=>{let im=document.createElement("img");im.src=src;im.style.cssText="width:100%;height:90px;object-fit:cover";grid.append(im);});(c.images||[]).filter(x=>typeof x==="string").forEach(src=>{let im=document.createElement("img");im.src=src;im.style.cssText="width:100%;height:90px;object-fit:cover";grid.append(im);});box.append(grid);$("colors").append(box);});}
 $("addColor").onclick=()=>{let name=$("colorName").value.trim();if(!name)return $("message").textContent="Enter color name.";if(colors.some(c=>c.name.toLowerCase()===name.toLowerCase()))return $("message").textContent="Color already added.";colors.push({name,code:$("colorCode").value,files:[]});$("colorName").value="";renderColors();};
 function renderSizes(){$("sizes").innerHTML="";SIZE_LIST.forEach(s=>{let lab=document.createElement("label");lab.className="chip";let cb=document.createElement("input");cb.type="checkbox";cb.checked=s in sizes;cb.onchange=()=>{if(cb.checked)sizes[s]=0;else delete sizes[s];renderSizeStocks();};lab.append(cb,s);$("sizes").append(lab);});renderSizeStocks();}
 function renderSizeStocks(){$("sizeStocks").innerHTML="";Object.keys(sizes).forEach(s=>{let l=document.createElement("label");l.textContent=s+" stock";let i=document.createElement("input");i.type="number";i.min="0";i.value=sizes[s];i.oninput=()=>sizes[s]=Number(i.value||0);$("sizeStocks").append(l,i);});}
-async function uploadImages(files){throw new Error("Image upload is intentionally paused until the Cloudflare Worker validates the Firebase admin ID token. Health=true only confirms the Worker is running.");}
-$("productForm").onsubmit=async e=>{e.preventDefault();let id=$("editId").value;if(!id&&!$("sku").value.trim()&&!makeSKU())return;let sku=$("sku").value.trim();if(products.some(p=>(p.sku||"").toLowerCase()===sku.toLowerCase()&&p.id!==id))return $("message").textContent="SKU already exists.";let btn=$("save");btn.disabled=true;try{if(picked.length||colors.some(c=>c.files?.length))await uploadImages(picked);let old=products.find(p=>p.id===id)||{};let data={name:$("name").value.trim(),sku,brand:$("brand").value.trim(),category:$("category").value,subcategory:$("subcategory").value.trim(),price:Number($("price").value),salePrice:$("salePrice").value===""?null:Number($("salePrice").value),stock:Number($("stock").value||0),sizeStocks,status:$("status").value,featured:$("featured").value==="true",imageUrl:old.imageUrl||"",images:[...(old.images||[]),...$("extraUrls").value.split(/\n/).map(x=>x.trim()).filter(Boolean)],colorVariants:colors.map(c=>({name:c.name,code:c.code,images:c.images||[]})),description:$("description").value.trim(),updatedAt:serverTimestamp()};if(id)await updateDoc(doc(db,"products",id),data);else{data.createdAt=serverTimestamp();await addDoc(ref,data);}await load();reset();page("products");}catch(x){$("message").textContent="Save failed: "+x.message;}finally{btn.disabled=false;}};
+async function uploadImages(files){
+ const user=auth.currentUser;
+ if(!user)throw new Error("Admin session expired. Please log in again.");
+ const urls=[];
+ for(const file of files){
+  const token=await user.getIdToken();
+  const body=new FormData();body.append("image",file);
+  const response=await fetch("https://novamart-website.novamart-buisness-bd.workers.dev/api/upload",{method:"POST",headers:{Authorization:"Bearer "+token},body});
+  let result={};try{result=await response.json();}catch{}
+  if(!response.ok||!result.success||!result.url)throw new Error(result.message||"Image upload failed.");
+  urls.push(result.url);
+ }
+ return urls;
+}
+$("productForm").onsubmit=async e=>{
+ e.preventDefault();
+ let id=$("editId").value;
+ if(!id&&!$("sku").value.trim()&&!makeSKU())return;
+ let sku=$("sku").value.trim();
+ if(products.some(p=>(p.sku||"").toLowerCase()===sku.toLowerCase()&&p.id!==id))return $("message").textContent="SKU already exists.";
+ let btn=$("save");btn.disabled=true;$("message").textContent="Uploading images...";
+ try{
+  const uploadedMain=await uploadImages(picked);
+  const old=products.find(p=>p.id===id)||{};
+  const savedColors=[];
+  for(const c of colors){
+   const newColorUrls=await uploadImages(c.files||[]);
+   const oldUrls=Array.isArray(c.images)?c.images.filter(x=>typeof x==="string"):[];
+   savedColors.push({name:c.name,code:c.code,images:[...oldUrls,...newColorUrls]});
+  }
+  const extraUrls=$("extraUrls").value.split(/\n/).map(x=>x.trim()).filter(Boolean);
+  const mainImage=uploadedMain[0]||old.imageUrl||"";
+  const data={name:$("name").value.trim(),sku,brand:$("brand").value.trim(),category:$("category").value,subcategory:$("subcategory").value.trim(),price:Number($("price").value),salePrice:$("salePrice").value===""?null:Number($("salePrice").value),stock:Number($("stock").value||0),sizeStocks,status:$("status").value,featured:$("featured").value==="true",imageUrl:mainImage,images:[...uploadedMain.slice(1),...extraUrls],colorVariants:savedColors,description:$("description").value.trim(),updatedAt:serverTimestamp()};
+  if(id)await updateDoc(doc(db,"products",id),data);else{data.createdAt=serverTimestamp();await addDoc(ref,data);}
+  await load();reset();page("products");
+ }catch(x){$("message").textContent="Save failed: "+x.message;}
+ finally{btn.disabled=false;}
+};
 function edit(id){let p=products.find(x=>x.id===id);$("editId").value=id;$("name").value=p.name||"";$("sku").value=p.sku||"";$("brand").value=p.brand||"";$("category").value=p.category||"";$("subcategory").value=p.subcategory||"";$("price").value=p.price||0;$("salePrice").value=p.salePrice??"";$("stock").value=p.stock||0;$("status").value=p.status||"active";$("featured").value=String(!!p.featured);$("description").value=p.description||"";$("extraUrls").value=(p.images||[]).join("\n");sizes={...(p.sizeStocks||{})};colors=(p.colorVariants||[]).map(c=>({...c,files:[]}));renderColors();renderSizes();$("formTitle").textContent="Edit Product";page("add");}
 async function remove(id){if(confirm("Delete this product?")){try{await deleteDoc(doc(db,"products",id));await load();}catch(e){alert(e.message);}}}
 function reset(){$("productForm").reset();$("editId").value="";$("formTitle").textContent="Add Product";picked=[];clearPreview();colors.forEach(c=>(c.local||[]).forEach(URL.revokeObjectURL));colors=[];sizes={};renderColors();renderSizes();$("message").textContent="";$("uploadStatus").textContent="Secure image upload is pending Worker token verification.";}

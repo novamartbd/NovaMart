@@ -1,0 +1,36 @@
+
+import { loginAdmin } from "./auth.js";
+
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+const loginMessage = document.getElementById("loginMessage");
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  loginButton.disabled = true;
+  loginButton.textContent = "SIGNING IN...";
+  loginMessage.textContent = "";
+
+  try {
+    await loginAdmin(email, password);
+
+    loginMessage.textContent = "Login successful!";
+    loginMessage.style.color = "#39b879";
+
+    window.location.href = "/dashboard.html";
+
+  } catch (error) {
+    console.error("Login error:", error);
+
+    loginMessage.textContent =
+      "Login failed. Check your email, password and admin access.";
+    loginMessage.style.color = "#e05252";
+
+    loginButton.disabled = false;
+    loginButton.textContent = "SIGN IN";
+  }
+});

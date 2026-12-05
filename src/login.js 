@@ -27,9 +27,9 @@ loginForm.addEventListener("submit", async (event) => {
     console.error("Login error:", error);
 
     loginMessage.textContent =
-      "Login failed. Check your email, password and admin access.";
-    loginMessage.style.color = "#e05252";
+      `Login failed: ${error.code || error.message}`;
 
+    loginMessage.style.color = "#e05252";
     loginButton.disabled = false;
     loginButton.textContent = "SIGN IN";
   }
